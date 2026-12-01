@@ -1,19 +1,29 @@
 import { InternalOrgMemberInfo, InternalUser, TokenVerificationMetadata, toUser } from "@propelauth/node"
 import { OrgRoleStructure } from "@propelauth/node-apis"
-import { generateKeyPair } from "crypto"
+import { createPublicKey, generateKeyPair } from "crypto"
 import { Request, Response } from "express"
 import jwt from "jsonwebtoken"
 import nock from "nock"
 import { v4 as uuid } from "uuid"
 import { initAuth } from "../src"
 
-const BASE_API_URL = "https://propelauth-api.com"
 const AUTH_HOSTNAME = "auth.example.com"
 const AUTH_URL = "https://" + AUTH_HOSTNAME
 const ALGO = "RS256"
+const JWKS_PATH = "/.well-known/jwks.json"
+
+beforeAll(() => {
+    // Any request that isn't mocked should fail instead of hitting the network
+    nock.disableNetConnect()
+})
 
 afterEach(() => {
     jest.useRealTimers()
+    nock.cleanAll()
+})
+
+afterAll(() => {
+    nock.enableNetConnect()
 })
 
 test("bad authUrl is rejected", async () => {
@@ -190,34 +200,37 @@ test("optionalUser doesn't reject missing authorization header", async () => {
     expect(nock.isDone()).toBe(true)
 })
 
-test("requireUser fails with incorrect apiKey", async () => {
-    const { apiKey } = await setupErrorTokenVerificationMetadataEndpoint(401)
+test("requireUser rejects valid access tokens when the JWKS endpoint is unavailable", async () => {
+    const { apiKey, privateKey } = await setupErrorTokenVerificationMetadataEndpoint(500)
     const { requireUser } = initAuth({ authUrl: AUTH_URL, apiKey: apiKey })
 
-    const req = createReqWithAuthorizationHeader(`shouldnt matter`)
-    const { res, sendFn } = createResExpectingStatusCode(503)
+    const internalUser = randomInternalUser()
+    const accessToken = createAccessToken({ internalUser, privateKey })
+
+    const req = createReqWithAuthorizationHeader(`Bearer ${accessToken}`)
+    const { res, sendFn } = createResExpectingStatusCode(401)
     const next = jest.fn()
 
     await requireUser(req, res, next)
     expect(req.user).toBeUndefined()
     expect(sendFn).toBeCalledTimes(1)
     expect(next).not.toHaveBeenCalled()
-    expect(nock.isDone()).toBe(true)
 })
 
-test("optionalUser fails with incorrect apiKey", async () => {
-    const { apiKey } = await setupErrorTokenVerificationMetadataEndpoint(401)
+test("optionalUser doesn't set req.user when the JWKS endpoint is unavailable", async () => {
+    const { apiKey, privateKey } = await setupErrorTokenVerificationMetadataEndpoint(500)
     const { optionalUser } = initAuth({ authUrl: AUTH_URL, apiKey: apiKey })
 
-    const req = createReqWithAuthorizationHeader(`shouldnt matter`)
-    const { res, sendFn } = createResExpectingStatusCode(503)
+    const internalUser = randomInternalUser()
+    const accessToken = createAccessToken({ internalUser, privateKey })
+
+    const req = createReqWithAuthorizationHeader(`Bearer ${accessToken}`)
+    const res = null as any as Response
     const next = jest.fn()
 
     await optionalUser(req, res, next)
     expect(req.user).toBeUndefined()
-    expect(sendFn).toBeCalledTimes(1)
-    expect(next).not.toHaveBeenCalled()
-    expect(nock.isDone()).toBe(true)
+    expect(next).toBeCalledTimes(1)
 })
 
 test("requireUser fails with incorrect issuer", async () => {
@@ -569,34 +582,30 @@ test("requireOrgMemberWithAllPermissions works with a full permissions match", a
     }
 })
 
+// Token verification keys are served from {authUrl}/.well-known/jwks.json
 async function setupTokenVerificationMetadataEndpoint() {
     const { publicKey, privateKey } = await generateRsaKeyPair()
     const apiKey = randomString()
 
-    const scope = nock(BASE_API_URL)
-        .get("/api/v1/token_verification_metadata")
-        .matchHeader("authorization", `Bearer ${apiKey}`)
-        .matchHeader("X-Propelauth-url", AUTH_HOSTNAME)
-        .reply(
-            200,
-            JSON.stringify({
-                verifier_key_pem: publicKey,
-            })
-        )
+    const jwk = {
+        ...createPublicKey(publicKey).export({ format: "jwk" }),
+        alg: ALGO,
+        use: "sig",
+        kid: randomString(),
+    }
+    const scope = nock(AUTH_URL).get(JWKS_PATH).reply(200, { keys: [jwk] })
 
     return { privateKey, apiKey, scope }
 }
 
 async function setupErrorTokenVerificationMetadataEndpoint(statusCode: number) {
+    const { privateKey } = await generateRsaKeyPair()
     const apiKey = randomString()
 
-    const scope = nock(BASE_API_URL)
-        .get("/api/v1/token_verification_metadata")
-        .matchHeader("authorization", `Bearer ${apiKey}`)
-        .matchHeader("X-Propelauth-url", AUTH_HOSTNAME)
-        .reply(statusCode)
+    // Persisted because the JWKS is fetched at init and then retried when a token is verified
+    const scope = nock(AUTH_URL).get(JWKS_PATH).reply(statusCode).persist()
 
-    return { apiKey, scope }
+    return { privateKey, apiKey, scope }
 }
 
 function createReqWithAuthorizationHeader(authorizationHeader?: string): Request {

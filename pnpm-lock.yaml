@@ -13,8 +13,8 @@ importers:
         version: 2.1.38
     devDependencies:
       '@propelauth/node-apis':
-        specifier: ^2.1.34
-        version: 2.1.34
+        specifier: ^2.1.37
+        version: 2.1.37
       '@rollup/plugin-commonjs':
         specifier: ^19.0.2
         version: 19.0.2(rollup@2.80.0)
@@ -320,9 +320,6 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
-
-  '@propelauth/node-apis@2.1.34':
-    resolution: {integrity: sha512-WaXwpImGq+vKb4OXapdk66RU5zwoldGzU5jYBtbAp0VYs6XCjuaJQJKV+QpbIWNFzT+reiUtHNZyDb4MWPr0EQ==}
 
   '@propelauth/node-apis@2.1.37':
     resolution: {integrity: sha512-uBYDiMP3p7GIIWjlJQDV7tcujAuYOC9orIeRg1m1WTbOVHJbJ9zwFD0ZKPQlQzJtQIju4rKX9IlZ/T28q10UKQ==}
@@ -2238,8 +2235,6 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
-
-  '@propelauth/node-apis@2.1.34': {}
 
   '@propelauth/node-apis@2.1.37': {}
 
