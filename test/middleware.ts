@@ -48,7 +48,7 @@ test("requireUser parses and sets req.user", async () => {
 
     await requireUser(req, res, next)
     expect(req.user).toEqual(toUser(internalUser))
-    expect(next).toBeCalledTimes(1)
+    expect(next).toHaveBeenCalledTimes(1)
     expect(nock.isDone()).toBe(true)
 })
 
@@ -65,7 +65,7 @@ test("optionalUser parses and sets req.user", async () => {
 
     await optionalUser(req, res, next)
     expect(req.user).toEqual(toUser(internalUser))
-    expect(next).toBeCalledTimes(1)
+    expect(next).toHaveBeenCalledTimes(1)
     expect(nock.isDone()).toBe(true)
 })
 
@@ -91,12 +91,12 @@ test("when manualTokenVerificationMetadata is specified, no fetch is made", asyn
 
     await requireUser(req, res, next)
     expect(req.user).toEqual(toUser(internalUser))
-    expect(next).toBeCalledTimes(1)
+    expect(next).toHaveBeenCalledTimes(1)
     expect(nock.isDone()).toBe(true)
 })
 
 test("requireUser rejects expired access tokens", async () => {
-    jest.useFakeTimers("modern")
+    jest.useFakeTimers()
     const { apiKey, privateKey } = await setupTokenVerificationMetadataEndpoint()
     const { requireUser } = initAuth({ authUrl: AUTH_URL + "/", apiKey })
 
@@ -112,13 +112,13 @@ test("requireUser rejects expired access tokens", async () => {
 
     await requireUser(req, res, next)
     expect(req.user).toBeUndefined()
-    expect(sendFn).toBeCalledTimes(1)
+    expect(sendFn).toHaveBeenCalledTimes(1)
     expect(next).not.toHaveBeenCalled()
     expect(nock.isDone()).toBe(true)
 })
 
 test("optionalUser doesn't reject expired access token, but doesn't set req.user", async () => {
-    jest.useFakeTimers("modern")
+    jest.useFakeTimers()
     const { apiKey, privateKey } = await setupTokenVerificationMetadataEndpoint()
     const { optionalUser } = initAuth({ authUrl: AUTH_URL, apiKey })
 
@@ -134,7 +134,7 @@ test("optionalUser doesn't reject expired access token, but doesn't set req.user
 
     await optionalUser(req, res, next)
     expect(req.user).toBeUndefined()
-    expect(next).toBeCalledTimes(1)
+    expect(next).toHaveBeenCalledTimes(1)
     expect(nock.isDone()).toBe(true)
 })
 
@@ -150,7 +150,7 @@ test("requireUser rejects invalid access tokens", async () => {
 
     await requireUser(req, res, next)
     expect(req.user).toBeUndefined()
-    expect(sendFn).toBeCalledTimes(1)
+    expect(sendFn).toHaveBeenCalledTimes(1)
     expect(next).not.toHaveBeenCalled()
     expect(nock.isDone()).toBe(true)
 })
@@ -167,7 +167,7 @@ test("optionalUser doesn't reject invalid access tokens", async () => {
 
     await optionalUser(req, res, next)
     expect(req.user).toBeUndefined()
-    expect(next).toBeCalledTimes(1)
+    expect(next).toHaveBeenCalledTimes(1)
     expect(nock.isDone()).toBe(true)
 })
 
@@ -181,7 +181,7 @@ test("requireUser rejects missing authorization header", async () => {
 
     await requireUser(req, res, next)
     expect(req.user).toBeUndefined()
-    expect(sendFn).toBeCalledTimes(1)
+    expect(sendFn).toHaveBeenCalledTimes(1)
     expect(next).not.toHaveBeenCalled()
     expect(nock.isDone()).toBe(true)
 })
@@ -196,7 +196,7 @@ test("optionalUser doesn't reject missing authorization header", async () => {
 
     await optionalUser(req, res, next)
     expect(req.user).toBeUndefined()
-    expect(next).toBeCalledTimes(1)
+    expect(next).toHaveBeenCalledTimes(1)
     expect(nock.isDone()).toBe(true)
 })
 
@@ -213,7 +213,7 @@ test("requireUser rejects valid access tokens when the JWKS endpoint is unavaila
 
     await requireUser(req, res, next)
     expect(req.user).toBeUndefined()
-    expect(sendFn).toBeCalledTimes(1)
+    expect(sendFn).toHaveBeenCalledTimes(1)
     expect(next).not.toHaveBeenCalled()
 })
 
@@ -230,7 +230,7 @@ test("optionalUser doesn't set req.user when the JWKS endpoint is unavailable", 
 
     await optionalUser(req, res, next)
     expect(req.user).toBeUndefined()
-    expect(next).toBeCalledTimes(1)
+    expect(next).toHaveBeenCalledTimes(1)
 })
 
 test("requireUser fails with incorrect issuer", async () => {
@@ -246,7 +246,7 @@ test("requireUser fails with incorrect issuer", async () => {
 
     await requireUser(req, res, next)
     expect(req.user).toBeUndefined()
-    expect(sendFn).toBeCalledTimes(1)
+    expect(sendFn).toHaveBeenCalledTimes(1)
     expect(next).not.toHaveBeenCalled()
     expect(nock.isDone()).toBe(true)
 })
@@ -293,7 +293,7 @@ test("requireOrgMember sets user and org for extracted org", async () => {
     const user = toUser(internalUser)
     expect(req.user).toEqual(user)
     expect(req.org).toEqual(user.orgIdToOrgMemberInfo && user.orgIdToOrgMemberInfo[orgMemberInfo.org_id])
-    expect(next).toBeCalledTimes(1)
+    expect(next).toHaveBeenCalledTimes(1)
 })
 
 test("requireOrgMember fails for valid access token but unknown org", async () => {
@@ -315,7 +315,7 @@ test("requireOrgMember fails for valid access token but unknown org", async () =
     await requireOrgMemberMiddleware(req, res, next)
 
     expect(req.org).toBeUndefined()
-    expect(sendFn).toBeCalledTimes(1)
+    expect(sendFn).toHaveBeenCalledTimes(1)
     expect(next).not.toHaveBeenCalled()
 })
 
@@ -333,7 +333,7 @@ test("requireOrgMember fails for invalid access token", async () => {
 
     expect(req.user).toBeUndefined()
     expect(req.org).toBeUndefined()
-    expect(sendFn).toBeCalledTimes(1)
+    expect(sendFn).toHaveBeenCalledTimes(1)
     expect(next).not.toHaveBeenCalled()
 })
 
@@ -379,10 +379,10 @@ test("requireOrgMemberWithMinimumRequiredRole works with minimumRequiredRole", a
         if (rolesThatShouldSucceed.has(role)) {
             expect(req.user).toEqual(user)
             expect(req.org).toEqual(user.orgIdToOrgMemberInfo && user.orgIdToOrgMemberInfo[orgMemberInfo.org_id])
-            expect(next).toBeCalledTimes(1)
+            expect(next).toHaveBeenCalledTimes(1)
         } else {
             expect(req.org).toBeUndefined()
-            expect(sendFn).toBeCalledTimes(1)
+            expect(sendFn).toHaveBeenCalledTimes(1)
             expect(next).not.toHaveBeenCalled()
         }
     }
@@ -425,7 +425,7 @@ test("requireOrgMemberWithMinimumRole fails with invalid minimumRequiredRole", a
     await requireOrgMemberMiddleware(req, res, next)
 
     expect(req.org).toBeUndefined()
-    expect(sendFn).toBeCalledTimes(1)
+    expect(sendFn).toHaveBeenCalledTimes(1)
     expect(next).not.toHaveBeenCalled()
 })
 
@@ -468,10 +468,10 @@ test("requireOrgMemberWithExactRole works with an exact role match", async () =>
         if (rolesThatShouldSucceed.has(role)) {
             expect(req.user).toEqual(user)
             expect(req.org).toEqual(user.orgIdToOrgMemberInfo && user.orgIdToOrgMemberInfo[orgMemberInfo.org_id])
-            expect(next).toBeCalledTimes(1)
+            expect(next).toHaveBeenCalledTimes(1)
         } else {
             expect(req.org).toBeUndefined()
-            expect(sendFn).toBeCalledTimes(1)
+            expect(sendFn).toHaveBeenCalledTimes(1)
             expect(next).not.toHaveBeenCalled()
         }
     }
@@ -516,10 +516,10 @@ test("requireOrgMemberWithPermission works with a permissions match", async () =
         if (permissionsThatShouldSucceed.has(permission)) {
             expect(req.user).toEqual(user)
             expect(req.org).toEqual(user.orgIdToOrgMemberInfo && user.orgIdToOrgMemberInfo[orgMemberInfo.org_id])
-            expect(next).toBeCalledTimes(1)
+            expect(next).toHaveBeenCalledTimes(1)
         } else {
             expect(req.org).toBeUndefined()
-            expect(sendFn).toBeCalledTimes(1)
+            expect(sendFn).toHaveBeenCalledTimes(1)
             expect(next).not.toHaveBeenCalled()
         }
     }
@@ -563,7 +563,7 @@ test("requireOrgMemberWithAllPermissions works with a full permissions match", a
 
         expect(req.user).toEqual(user)
         expect(req.org).toEqual(user.orgIdToOrgMemberInfo && user.orgIdToOrgMemberInfo[orgMemberInfo.org_id])
-        expect(next).toBeCalledTimes(1)
+        expect(next).toHaveBeenCalledTimes(1)
     }
 
     // Should fail
@@ -577,7 +577,7 @@ test("requireOrgMemberWithAllPermissions works with a full permissions match", a
         await requireOrgMemberMiddleware(req, res, next)
 
         expect(req.org).toBeUndefined()
-        expect(sendFn).toBeCalledTimes(1)
+        expect(sendFn).toHaveBeenCalledTimes(1)
         expect(next).not.toHaveBeenCalled()
     }
 })
