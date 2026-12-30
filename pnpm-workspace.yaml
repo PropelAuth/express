@@ -1,0 +1,2 @@
+minimumReleaseAgeExclude:
+  - '@propelauth/node-apis@2.1.38'

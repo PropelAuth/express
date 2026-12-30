@@ -26,5 +26,5 @@ export default {
         },
     ],
     plugins: [peerDepsExternal(), resolve({ extensions }), commonjs(), typescript()],
-    external: Object.keys(globals),
+    external: [...Object.keys(globals), "@propelauth/node-apis"],
 }
